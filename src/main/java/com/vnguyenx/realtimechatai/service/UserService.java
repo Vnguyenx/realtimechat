@@ -75,7 +75,8 @@ public class UserService {
                 user.getAvatarUrl(),
                 user.getBirthday(),
                 user.getFriendInviteCode(),
-                user.getCreatedAt());
+                user.getCreatedAt(),
+                user.getRole());
     }
 
     public List<UserSearchResponse> searchUsers(String keyword) {

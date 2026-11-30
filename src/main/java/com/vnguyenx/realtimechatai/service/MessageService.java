@@ -29,24 +29,28 @@ public class MessageService {
     private final UserRepository userRepository;
     private final StickerRepository stickerRepository;
     private final KlipyService klipyService;
+    private final UserValidationService userValidationService;
 
     public MessageService(MessageRepository messageRepository,
                            ConversationRepository conversationRepository,
                            ConversationMemberRepository conversationMemberRepository,
                            UserRepository userRepository,
                             StickerRepository stickerRepository,
-                            KlipyService klipyService) {
+                            KlipyService klipyService,
+                            UserValidationService userValidationService) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
         this.conversationMemberRepository = conversationMemberRepository;
         this.userRepository = userRepository;
         this.stickerRepository = stickerRepository;
         this.klipyService = klipyService;
+        this.userValidationService = userValidationService;
     }
 
 @Transactional
 public MessageResponse sendMessage(String senderUsername, Long conversationId, SendMessageRequest request) {
     User sender = findUserOrThrow(senderUsername);
+    userValidationService.assertUserIsActive(sender); 
     Conversation conversation = findConversationOrThrow(conversationId);
 
     assertParticipant(conversation.getId(), sender.getId());

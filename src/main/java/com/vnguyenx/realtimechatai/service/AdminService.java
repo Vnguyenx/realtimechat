@@ -9,6 +9,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Service
 public class AdminService {
 
@@ -28,20 +30,27 @@ public class AdminService {
     }
 
     public Page<AdminUserSummaryResponse> getUsers(String keyword, Pageable pageable) {
-        String kw = (keyword == null) ? "" : keyword;
+        String kw = (keyword == null) ? "" : keyword.trim();
         return userRepository
                 .findByUsernameContainingIgnoreCaseOrEmailContainingIgnoreCase(kw, kw, pageable)
                 .map(this::toSummary);
     }
 
     public AdminUserDetailResponse getUserDetail(Long userId) {
-        User user = findUserOrThrow(userId);
-        return toDetail(user);
+        return toDetail(findUserOrThrow(userId));
     }
 
-    public AdminUserDetailResponse banUser(Long userId) {
+    /** actorUsername: admin đang thao tác. Không cho tự khoá mình, không cho khoá tài khoản quản trị. */
+    public AdminUserDetailResponse banUser(String actorUsername, Long userId) {
         User user = findUserOrThrow(userId);
+        if (user.getUsername().equals(actorUsername)) {
+            throw new IllegalArgumentException("Không thể tự khoá chính mình");
+        }
+        if ("ADMIN".equals(user.getRole())) {
+            throw new IllegalArgumentException("Không thể khoá tài khoản quản trị");
+        }
         user.setIsBanned(true);
+        user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
         return toDetail(user);
     }
@@ -49,6 +58,7 @@ public class AdminService {
     public AdminUserDetailResponse unbanUser(Long userId) {
         User user = findUserOrThrow(userId);
         user.setIsBanned(false);
+        user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
         return toDetail(user);
     }

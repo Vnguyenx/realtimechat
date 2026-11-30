@@ -7,7 +7,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.stereotype.Component;
@@ -32,35 +31,28 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
 
-        // 1. Không có header, hoặc không đúng định dạng "Bearer xxx" → bỏ qua, cho request đi tiếp
-        //    (route public như /api/auth/login sẽ không có header này, vẫn cần chạy được)
+        // Không có header hoặc không đúng "Bearer xxx": bỏ qua (route public vẫn chạy được)
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 2. Cắt bỏ chữ "Bearer " (7 ký tự) để lấy token thô
         String token = authHeader.substring(7);
 
-        // 3. Verify token hợp lệ không (đúng chữ ký + chưa hết hạn)
-        if (jwtService.isTokenValid(token)) {
+        if (jwtService.isTokenValid(token)
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
             String username = jwtService.extractUsername(token);
 
-            // 4. Chỉ set Authentication nếu CHƯA có sẵn (tránh set lại nhiều lần không cần thiết)
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
+            // Chỉ xác thực nếu user còn tồn tại, KHÔNG bị khoá và còn hoạt động.
+            // Ngược lại: không đặt Authentication → SecurityConfig trả 401.
+            userDetailsService.findActiveByUsername(username).ifPresent(userDetails -> {
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                // 5. Đặt vào SecurityContext — TỪ ĐÂY, Controller/Service phía sau coi như "đã đăng nhập"
                 SecurityContextHolder.getContext().setAuthentication(authToken);
-            }
+            });
         }
 
-        // 6. Luôn cho request đi tiếp — nếu token invalid, KHÔNG set Authentication
-        //    → SecurityConfig (file tiếp theo) sẽ tự chặn 401 dựa trên việc route đó cần "authenticated" mà chưa có
         filterChain.doFilter(request, response);
     }
 }

@@ -42,7 +42,7 @@ public class SupabaseStorageService {
 
         // 2. Xây dựng URL API upload của Supabase Storage
         //    Cấu trúc chuẩn: {supabaseUrl}/storage/v1/object/{bucket}/{tên file}
-        String uploadUrl = supabaseUrl + "/storage/v1/object/" + avatarsBucket + "/" + fileName;
+        String uploadUrl = supabaseUrl + "/storage/v1/object/" + bucket + "/" + fileName;
 
         try {
             // 3. Gọi POST request, gửi file dưới dạng byte[] thô trong body
@@ -60,7 +60,7 @@ public class SupabaseStorageService {
         }
 
         // 4. Vì bucket là Public, URL truy cập ảnh có cấu trúc cố định — tự ghép, không cần gọi thêm API
-        return supabaseUrl + "/storage/v1/object/public/" + avatarsBucket + "/" + fileName;
+        return supabaseUrl + "/storage/v1/object/public/" + bucket + "/" + fileName;
     }
 
     private String getExtension(String originalFilename) {

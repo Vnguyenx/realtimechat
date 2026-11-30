@@ -17,4 +17,5 @@ public class UserProfileResponse {
     private LocalDate birthday;
     private String friendInviteCode;
     private LocalDateTime createdAt;
+    private String role;
 }
