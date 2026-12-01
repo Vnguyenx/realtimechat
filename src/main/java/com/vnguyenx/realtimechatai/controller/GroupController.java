@@ -56,4 +56,11 @@ public class GroupController {
         groupService.leaveGroup(authentication.getName(), conversationId);
         return ResponseEntity.ok().build();
     }
+
+    @GetMapping("/{conversationId}")
+    public ResponseEntity<GroupResponse> getGroup(
+        Authentication authentication,
+        @PathVariable Long conversationId) {
+    return ResponseEntity.ok(groupService.getGroup(authentication.getName(), conversationId));
+    }
 }

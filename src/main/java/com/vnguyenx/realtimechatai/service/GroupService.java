@@ -45,8 +45,9 @@ public class GroupService {
 
         addMemberInternal(saved, creator, MemberRole.OWNER);
 
-        for (String username : request.getMemberUsernames()) {
-            if (username.equals(creatorUsername)) continue; // bỏ qua nếu lỡ tự thêm chính mình
+        for (String username : new java.util.LinkedHashSet<>(request.getMemberUsernames())) {
+            if (username.equals(creatorUsername))
+                continue; // bỏ qua nếu lỡ tự thêm chính mình
 
             User member = findUserOrThrow(username);
             userValidationService.assertUserIsActive(member);
@@ -56,6 +57,14 @@ public class GroupService {
         }
 
         return toGroupResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public GroupResponse getGroup(String username, Long conversationId) {
+        User user = findUserOrThrow(username);
+        Conversation conversation = findGroupOrThrow(conversationId);
+        assertIsMember(conversationId, user.getId());
+        return toGroupResponse(conversation);
     }
 
     @Transactional
@@ -78,6 +87,7 @@ public class GroupService {
         return toGroupResponse(conversation);
     }
 
+    @Transactional
     public GroupResponse kickMember(String actorUsername, Long conversationId, String targetUsername) {
         User actor = findUserOrThrow(actorUsername);
         Conversation conversation = findGroupOrThrow(conversationId);
@@ -121,6 +131,7 @@ public class GroupService {
         }
     }
 
+    @Transactional
     public GroupResponse renameGroup(String username, Long conversationId, RenameGroupRequest request) {
         User user = findUserOrThrow(username);
         Conversation conversation = findGroupOrThrow(conversationId);

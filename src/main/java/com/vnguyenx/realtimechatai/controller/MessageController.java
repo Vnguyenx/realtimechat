@@ -43,8 +43,8 @@ public class MessageController {
             Authentication authentication,
             @PathVariable Long conversationId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "6") int size) {
-        Pageable pageable = PageRequest.of(page, size);
+            @RequestParam(defaultValue = "30") int size) {
+            Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100));
         return ResponseEntity.ok(messageService.getMessages(authentication.getName(), conversationId, pageable));
     }
 
