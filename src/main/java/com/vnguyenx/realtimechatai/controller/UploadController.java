@@ -42,8 +42,9 @@ public class UploadController {
         if (file.isEmpty()) {
             throw new IllegalArgumentException("File không được để trống");
         }
-        if (!ALLOWED_TYPES.contains(file.getContentType())) {
-            throw new IllegalArgumentException("Chỉ chấp nhận file ảnh JPEG, PNG hoặc WEBP");
+        String ct = file.getContentType();
+        if (ct == null || !ALLOWED_TYPES.contains(ct.toLowerCase())) {
+        throw new IllegalArgumentException("Chỉ chấp nhận file ảnh JPEG, PNG hoặc WEBP");
         }
         if (file.getSize() > maxSize) {
             throw new IllegalArgumentException("File vượt quá giới hạn cho phép");
